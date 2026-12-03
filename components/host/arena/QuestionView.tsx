@@ -23,7 +23,7 @@ export const QuestionView: React.FC<QuestionViewProps> = ({ roomCode }) => {
     serverOffsetMs,
   } = useGame();
 
-  const totalPlayers = Object.keys(room.players).length;
+  const totalPlayers = room.playerCount ?? Object.keys(room.players).length;
   const totalQuestions = room.totalQuestions;
   const currentIdx = room.currentQuestionIndex;
   const totalTimerSec = currentQuestion?.timerSeconds ?? DEFAULT_TIMER_SECONDS;

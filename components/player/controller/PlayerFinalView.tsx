@@ -28,7 +28,7 @@ export function PlayerFinalView({ player }: PlayerFinalViewProps) {
   const router = useRouter();
   const { room, rankings, leaveRoom, isLeaving } = useGame();
 
-  const totalPlayers = Object.keys(room.players).length;
+  const totalPlayers = room.playerCount ?? Object.keys(room.players).length;
   const currentRankItem = rankings.find((r) => r.playerId === player.id);
   const finalRank = currentRankItem?.rank ?? 1;
   const totalScore = player.score;

@@ -8,6 +8,7 @@ import { resolve, sep } from 'node:path';
 
 async function main() {
   const dev = process.argv.includes('--dev');
+  (process.env as Record<string, string | undefined>).NODE_ENV = dev ? 'development' : 'production';
   const port = Number(process.env.PORT || 3000);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('PORT tidak valid.');
   const app = next({ dev, hostname: '0.0.0.0', port });

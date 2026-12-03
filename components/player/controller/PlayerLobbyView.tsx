@@ -31,7 +31,7 @@ export function PlayerLobbyView({ player, roomCode }: PlayerLobbyViewProps) {
   const connected = connection === 'Terhubung';
   const [showExitConfirm, setShowExitConfirm] = useState(false);
 
-  const totalPlayers = Object.keys(room.players).length;
+  const totalPlayers = room.playerCount ?? Object.keys(room.players).length;
 
   const handleSoundTest = () => {
     if (!isMuted) {

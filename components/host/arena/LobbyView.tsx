@@ -14,9 +14,9 @@ import {
   ArrowLeft,
   UserPlus,
   Trash2,
-  Volume2,
-  HelpCircle,
-  Sparkles,
+  Lock,
+  Unlock,
+  UserX,
 } from 'lucide-react';
 import { useGame } from '@/context/GameContext';
 import { sound } from '@/lib/soundFX';
@@ -32,6 +32,9 @@ export const LobbyView: React.FC<LobbyViewProps> = ({ roomCode }) => {
     room,
     startQuiz,
     kickPlayer,
+    lockLobby,
+    unlockLobby,
+    purgeDisconnectedPlayers,
     resetRoom,
     isHostActionLoading,
     connection,
@@ -43,7 +46,10 @@ export const LobbyView: React.FC<LobbyViewProps> = ({ roomCode }) => {
 
   const playersList = Object.values(room.players);
   const playerCount = playersList.length;
-  const canStart = playerCount > 0 && !isHostActionLoading && connection === 'Terhubung';
+  const disconnectedCount = playersList.filter((p) => !p.connected).length;
+  const isLobbyLocked = Boolean(room.lobbyLocked);
+  const hostActionReady = !isHostActionLoading && connection === 'Terhubung';
+  const canStart = playerCount > 0 && hostActionReady;
 
   const handleCopyCode = async () => {
     try {
@@ -77,8 +83,21 @@ export const LobbyView: React.FC<LobbyViewProps> = ({ roomCode }) => {
 
 
   const handleKick = (playerId: string) => {
+    if (!hostActionReady) return;
     sound.playTap();
-    kickPlayer(playerId);
+    void kickPlayer(playerId);
+  };
+
+  const handleToggleLock = () => {
+    if (!hostActionReady) return;
+    sound.playTap();
+    void (isLobbyLocked ? unlockLobby() : lockLobby());
+  };
+
+  const handlePurgeDisconnected = () => {
+    if (!hostActionReady || disconnectedCount === 0) return;
+    sound.playTap();
+    void purgeDisconnectedPlayers();
   };
 
   const handleExitRoom = async () => {
@@ -156,17 +175,48 @@ export const LobbyView: React.FC<LobbyViewProps> = ({ roomCode }) => {
           )}
         </div>
 
-        {/* Live Connected Player Counter */}
-        <div className="mt-8 mb-4 flex items-center gap-3">
+        {/* Live Connected Player Counter & Lobby Protection Controls */}
+        <div className="mt-8 mb-4 flex flex-wrap items-center justify-center gap-3">
           <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#131926] border border-[#232C3E]">
             <Users className="w-5 h-5 text-[#F5A623]" />
-            <span className="font-anybody font-bold text-lg sm:text-xl text-white">
+            <span className="font-anybody font-bold text-lg sm:text-xl text-white tabular-nums">
               {playerCount}
             </span>
             <span className="text-xs sm:text-sm text-[#8B93A1] font-space">
               Peserta Terdaftar
             </span>
           </div>
+
+          <button
+            id="btn-toggle-lobby-lock"
+            type="button"
+            disabled={!hostActionReady}
+            aria-pressed={isLobbyLocked}
+            onClick={handleToggleLock}
+            className={`min-h-11 px-4 py-2 rounded-xl border text-xs sm:text-sm font-space font-semibold flex items-center gap-2 transition-colors disabled:opacity-50 ${
+              isLobbyLocked
+                ? 'bg-amber-500/15 border-[#F5A623] text-[#FFC880]'
+                : 'bg-[#131926] border-[#232C3E] text-[#D7C3AE] hover:border-[#F5A623]/60 hover:text-white'
+            }`}
+            title={isLobbyLocked ? 'Buka kembali pendaftaran peserta baru' : 'Kunci lobi agar tidak ada peserta baru yang masuk'}
+          >
+            {isLobbyLocked ? <Lock className="w-4 h-4 text-[#F5A623]" /> : <Unlock className="w-4 h-4" />}
+            <span>{isLobbyLocked ? 'Lobi Terkunci (Buka)' : 'Kunci Lobi'}</span>
+          </button>
+
+          {disconnectedCount > 0 && (
+            <button
+              id="btn-purge-disconnected"
+              type="button"
+              disabled={!hostActionReady}
+              onClick={handlePurgeDisconnected}
+              className="min-h-11 px-4 py-2 rounded-xl bg-rose-950/50 hover:bg-rose-900/60 border border-rose-500/40 text-rose-200 text-xs sm:text-sm font-space font-semibold flex items-center gap-2 transition-colors disabled:opacity-50"
+              title="Hapus semua peserta di lobi yang koneksinya sudah terputus"
+            >
+              <UserX className="w-4 h-4 text-rose-400" />
+              <span>Bersihkan Terputus ({disconnectedCount})</span>
+            </button>
+          )}
         </div>
 
         {/* Dynamic Participants Roster (Animated) */}
@@ -184,15 +234,26 @@ export const LobbyView: React.FC<LobbyViewProps> = ({ roomCode }) => {
                     initial={{ opacity: 0, scale: 0.8 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.8 }}
-                    className="group flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#181F2C] border border-[#2A3446] hover:border-[#F5A623]/50 transition-all text-sm font-space font-semibold shadow-sm"
+                    className={`group flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#181F2C] border transition-all text-sm font-space font-semibold shadow-sm ${
+                      player.connected
+                        ? 'border-[#2A3446] hover:border-[#F5A623]/50'
+                        : 'border-dashed border-rose-500/40 opacity-70'
+                    }`}
                   >
                     <PlayerAvatar avatarId={player.avatarId} size={32} />
                     <span className="text-white tracking-wide">{player.name}</span>
+                    {!player.connected && (
+                      <span className="text-[10px] font-normal px-1.5 py-0.5 rounded bg-rose-950/70 text-rose-300">
+                        Terputus
+                      </span>
+                    )}
                     <button
                       type="button"
+                      disabled={!hostActionReady}
                       onClick={() => handleKick(player.id)}
-                      className="opacity-0 group-hover:opacity-100 transition-opacity text-[#8B93A1] hover:text-rose-400 p-0.5 rounded"
-                      title="Keluarkan peserta"
+                      className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity text-[#8B93A1] hover:text-rose-400 disabled:opacity-40 p-1 rounded"
+                      title={`Keluarkan ${player.name}`}
+                      aria-label={`Keluarkan ${player.name}`}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>

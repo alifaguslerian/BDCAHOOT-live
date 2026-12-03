@@ -9,7 +9,7 @@ import type { GameRoomSettings, GameStage } from '@/types/game';
 import { fitsQuizPayload } from '@/lib/quizLimits';
 import type { MatchResult } from '@/types/matchHistory';
 
-const EMPTY_ROOM: RoomView = { code: '', sessionId: '', revision: -1, quizTitle: '', stage: 'LOBBY', currentQuestionIndex: 0, totalQuestions: 0, currentQuestion: null, settings: { shuffleQuestions: false, revealDurationMs: 4000 }, questionStartedAtMs: null, questionEndsAtMs: null, revealEndsAtMs: null, players: {}, rankings: [], distribution: { A: 0, B: 0, C: 0, D: 0 }, answeredCount: 0 };
+const EMPTY_ROOM: RoomView = { code: '', sessionId: '', revision: -1, quizTitle: '', stage: 'LOBBY', lobbyLocked: false, playerCount: 0, currentQuestionIndex: 0, totalQuestions: 0, currentQuestion: null, settings: { shuffleQuestions: false, revealDurationMs: 4000 }, questionStartedAtMs: null, questionEndsAtMs: null, revealEndsAtMs: null, players: {}, rankings: [], distribution: { A: 0, B: 0, C: 0, D: 0 }, answeredCount: 0 };
 const SESSION_KEY = 'bdcahoot_session';
 const ANSWER_KEY = 'bdcahoot_submission';
 const CREATE_KEY = 'bdcahoot_creation_request';
@@ -159,7 +159,7 @@ function useGameState() {
   async function inspectRoom(code: string) {
     const socket = socketRef.current;
     if (!socket?.connected) return { success: false as const, error: 'Server belum terhubung.' };
-    return request<{ code: string; stage: GameStage }>(ack => socket.timeout(6000).emit('room:inspect', { code }, ack));
+    return request<{ code: string; stage: GameStage; lobbyLocked?: boolean }>(ack => socket.timeout(6000).emit('room:inspect', { code }, ack));
   }
   async function resumeNow(session: SessionCredentials) {
     remember(session);
@@ -261,7 +261,7 @@ function useGameState() {
     getPlayerAnswer: (id: string, index = room.currentQuestionIndex) => room.players[id]?.answers[index] ?? null,
     setCurrentPlayerId: (id: string | null) => { if (id === null) { clearSession(); socketRef.current?.disconnect().connect(); } },
     currentQuestion: room.currentQuestion, distribution: room.distribution, rankings: room.rankings, answeredCount: room.answeredCount,
-    startQuiz: () => command('start'), nextQuestion: () => command('next'), finishQuiz: () => command('finish'), resetRoom: () => command('reset'), kickPlayer: (id: string) => command('kick', id),
+    startQuiz: () => command('start'), nextQuestion: () => command('next'), finishQuiz: () => command('finish'), resetRoom: () => command('reset'), kickPlayer: (id: string) => command('kick', id), lockLobby: () => command('lock'), unlockLobby: () => command('unlock'), purgeDisconnectedPlayers: () => command('purgeDisconnected'),
     setStage: (stage: GameStage) => { if (stage === 'REVEAL') void command('reveal'); if (stage === 'SCOREBOARD') void command('scoreboard'); },
   };
 }

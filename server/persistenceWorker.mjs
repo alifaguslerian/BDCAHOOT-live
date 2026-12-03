@@ -9,7 +9,7 @@ try {
   mkdirSync(dirname(workerData.path), { recursive: true, mode: 0o700 });
   db = new DatabaseSync(workerData.path);
   if (process.platform !== 'win32') chmodSync(workerData.path, 0o600);
-  db.exec('PRAGMA busy_timeout=0; PRAGMA locking_mode=EXCLUSIVE; PRAGMA journal_mode=DELETE; PRAGMA synchronous=FULL;');
+  db.exec('PRAGMA busy_timeout=0; PRAGMA locking_mode=EXCLUSIVE; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA wal_autocheckpoint=1000;');
   db.exec('BEGIN EXCLUSIVE');
   const version = db.prepare('PRAGMA user_version').get().user_version;
   if (![0, 1, 2].includes(version)) throw Error('Unsupported database version');
@@ -55,6 +55,7 @@ try {
   parentPort.on('message', ({ id, data, close, library: request, history, results = [] }) => {
     try {
       if (close) {
+        try { db.exec('PRAGMA wal_checkpoint(TRUNCATE);'); } catch { /* Best-effort checkpoint on shutdown. */ }
         db.close(); parentPort.postMessage({ id }); parentPort.close(); return;
       }
       if (request) {

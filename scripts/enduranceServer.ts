@@ -14,6 +14,7 @@ export interface Sample {
 
 async function main() {
   if (!process.send || !process.env.ENDURANCE_HOST_KEY) throw Error('Run through npm run test:endurance.');
+  if (process.env.ENDURANCE_BROWSER === '1') (process.env as Record<string, string | undefined>).NODE_ENV = 'production';
   const app = process.env.ENDURANCE_BROWSER === '1'
     ? (await import('next')).default({ dev: false, hostname: '127.0.0.1' }) : null;
   await app?.prepare();

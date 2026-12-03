@@ -24,7 +24,7 @@ interface PlayerScoreboardViewProps {
 export function PlayerScoreboardView({ player }: PlayerScoreboardViewProps) {
   const { room, rankings } = useGame();
 
-  const totalPlayers = Object.keys(room.players).length;
+  const totalPlayers = room.playerCount ?? Object.keys(room.players).length;
   const currentRankItem = rankings.find((r) => r.playerId === player.id);
   const myRank = currentRankItem?.rank ?? 1;
   const rankDelta = currentRankItem?.rankDelta ?? 0;

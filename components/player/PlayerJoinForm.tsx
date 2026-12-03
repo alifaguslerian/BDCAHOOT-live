@@ -29,6 +29,7 @@ export function PlayerJoinForm() {
     const result = await inspectRoom(clean);
     if (!result.success) { setError(result.error); return; }
     if (result.data.stage !== 'LOBBY') { setError('Game sudah dimulai. Tidak dapat bergabung.'); return; }
+    if (result.data.lobbyLocked) { sound.playError(); setError('Lobi sedang dikunci oleh Host.'); return; }
 
     sound.playSuccess();
     setError(null);

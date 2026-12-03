@@ -22,7 +22,7 @@ export const RevealView: React.FC<RevealViewProps> = ({ roomCode }) => {
     serverOffsetMs,
   } = useGame();
 
-  const totalPlayers = Object.keys(room.players).length;
+  const totalPlayers = room.playerCount ?? Object.keys(room.players).length;
   const currentIdx = room.currentQuestionIndex;
   const totalQuestions = room.totalQuestions;
   const isLastQuestion = currentIdx >= totalQuestions - 1;
